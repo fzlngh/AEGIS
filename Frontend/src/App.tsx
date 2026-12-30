@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type {
   ActivityEvent,
   DemoUser,
@@ -17,12 +18,12 @@ import {
   buildInitialActivity,
 } from './data/demoData';
 import { AppShell } from './components/AppShell';
+import { DetectionDetailDrawer } from './components/DetectionDetailDrawer';
 import { ToastStack } from './components/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
-import { ScannerPage } from './pages/ScannerPage';
 import { DetectionsPage } from './pages/DetectionsPage';
 import { PoliciesPage } from './pages/PoliciesPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
@@ -36,7 +37,6 @@ const POLICIES_KEY = 'promptguard_demo_policies';
 
 const APP_ROUTES: RouteId[] = [
   'dashboard',
-  'scanner',
   'detections',
   'policies',
   'integrations',
@@ -176,7 +176,12 @@ export default function App() {
       route === 'detections' && selectedDetectionId ? `?id=${encodeURIComponent(selectedDetectionId)}` : '';
     const targetHash = `#/${route}${suffix}`;
     if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
+      // Replace history when only the detection query changes so Back never re-opens a closed drawer.
+      if (parseHashRoute().route === route) {
+        window.history.replaceState(null, '', targetHash);
+      } else {
+        window.location.hash = targetHash;
+      }
     }
   }, [route, selectedDetectionId]);
 
@@ -293,14 +298,16 @@ export default function App() {
     setRoute(next);
   }
 
+  const handleCloseDetection = useCallback(() => setSelectedDetectionId(null), []);
+
   function handleOpenDetection(id: string) {
-    const match = DEMO_DETECTIONS.find((d) => d.id === id);
-    if (match && activeWorkspaceId !== 'ws-all' && match.workspaceId !== activeWorkspaceId) {
-      setActiveWorkspaceId('ws-all');
-    }
     setSelectedDetectionId(id);
-    setRoute('detections');
   }
+
+  const selectedDetection = useMemo(
+    () => (selectedDetectionId ? DEMO_DETECTIONS.find((d) => d.id === selectedDetectionId) ?? null : null),
+    [selectedDetectionId],
+  );
 
   function handleGoDetectionsFiltered(category?: DetectionCategory) {
     setDetectionsCategory(category ?? 'all');
@@ -366,7 +373,47 @@ export default function App() {
     });
   }
 
-  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), []);
+  const toggleTheme = useCallback((event?: ReactMouseEvent<HTMLElement>) => {
+    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (!doc.startViewTransition || prefersReduced || !event) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = doc.startViewTransition(() => {
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      flushSync(() => setTheme(nextTheme));
+    });
+
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 520,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      );
+    });
+  }, [theme]);
 
   if (!user || route === 'login' || route === 'register') {
     return (
@@ -422,25 +469,8 @@ export default function App() {
             userName={user.name}
             workspaceId={activeWorkspaceId}
             workspaceName={activeWorkspace.name}
-            onGoScanner={() => handleNavigate('scanner')}
             onOpenDetection={handleOpenDetection}
             onGoDetectionsFiltered={handleGoDetectionsFiltered}
-          />
-        )}
-
-        {route === 'scanner' && (
-          <ScannerPage
-            defaultMaskMode={maskMode}
-            policies={policies}
-            onNotify={notify}
-            onRecordScanMeta={(count) =>
-              appendActivity({
-                type: 'scan',
-                title: 'Scan lokal dijalankan',
-                detail: `${count} temuan pola terdeteksi (isi prompt tidak disimpan atau dikirim).`,
-                actor: user.email,
-              })
-            }
           />
         )}
 
@@ -449,7 +479,6 @@ export default function App() {
             detections={scopedDetections}
             workspaceName={activeWorkspace.name}
             initialCategory={detectionsCategory}
-            initialSelectedId={selectedDetectionId}
             onClearInitialCategory={() => setDetectionsCategory('all')}
             onSelectIdChange={setSelectedDetectionId}
           />
@@ -505,6 +534,10 @@ export default function App() {
           />
         )}
       </AppShell>
+      <DetectionDetailDrawer
+        detection={selectedDetection}
+        onClose={handleCloseDetection}
+      />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </ErrorBoundary>
   );

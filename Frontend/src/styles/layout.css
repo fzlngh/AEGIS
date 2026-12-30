@@ -8,8 +8,7 @@
   min-height: 100dvh;
   background-color: var(--bg);
   background-image: var(--bg-ambient, none);
-  background-attachment: fixed;
-  transition: grid-template-columns var(--motion-base, 0.2s) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: grid-template-columns 260ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .app-shell.sidebar-collapsed {
@@ -26,13 +25,13 @@
   display: flex;
   flex-direction: column;
   background: var(--gradient-sidebar, var(--surface));
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border);
   border-radius: var(--radius-card, 20px);
   box-shadow: var(--shadow-md);
   z-index: 40;
   overflow: hidden;
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
 .sidebar-top {
@@ -316,9 +315,7 @@
   padding: 12px 24px 10px;
   padding-left: max(24px, env(safe-area-inset-left, 0px));
   padding-right: max(24px, env(safe-area-inset-right, 0px));
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
@@ -797,8 +794,6 @@
 /* Glass Cards & Vision UI Grids */
 .card {
   background: var(--gradient-card, var(--surface));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--radius-card, 20px);
   padding: 20px 22px;
@@ -843,8 +838,6 @@
 
 .kpi-card {
   background: var(--gradient-card, var(--surface));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   border-radius: var(--radius-card, 20px);
   padding: 18px 20px;
@@ -997,15 +990,73 @@
 
 .vision-bottom-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 18px;
   align-items: start;
 }
 
+.vision-bottom-grid .data-table {
+  table-layout: fixed;
+}
+
 .vision-bottom-grid .data-table th,
 .vision-bottom-grid .data-table td {
-  padding: 10px 7px;
+  padding: 10px 10px;
   font-size: 12.25px;
+}
+
+.vision-bottom-grid .data-table th:first-child,
+.vision-bottom-grid .data-table td:first-child {
+  width: 12%;
+  padding-left: 22px;
+}
+
+.vision-bottom-grid .data-table th:nth-child(2),
+.vision-bottom-grid .data-table td:nth-child(2) {
+  width: 18%;
+}
+
+.vision-bottom-grid .data-table th:nth-child(3),
+.vision-bottom-grid .data-table td:nth-child(3) {
+  width: 13%;
+  text-align: center;
+}
+
+.vision-bottom-grid .data-table th:nth-child(4),
+.vision-bottom-grid .data-table td:nth-child(4) {
+  width: 24%;
+  text-align: center;
+}
+
+.vision-bottom-grid .data-table th:nth-child(5),
+.vision-bottom-grid .data-table td:nth-child(5) {
+  width: 19%;
+}
+
+.vision-bottom-grid .data-table th:last-child,
+.vision-bottom-grid .data-table td:last-child {
+  width: 14%;
+  padding-right: 22px;
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .vision-bottom-grid .data-table {
+    table-layout: auto;
+  }
+  .vision-bottom-grid .data-table th,
+  .vision-bottom-grid .data-table td {
+    width: auto;
+  }
+  .vision-bottom-grid .data-table td:nth-child(3),
+  .vision-bottom-grid .data-table td:nth-child(4) {
+    text-align: right;
+  }
+  .vision-bottom-grid .data-table td:first-child,
+  .vision-bottom-grid .data-table td:last-child {
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 .vision-bottom-grid .snippet-chip {
@@ -2810,6 +2861,129 @@ table.data-table {
   }
 }
 
+/* SnowUI-inspired chart animations & hover panels */
+@keyframes pg-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pg-area-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pg-bar-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pg-bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.chart-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: pg-line-draw 1280ms var(--ease-out) both;
+}
+
+.chart-area-fade {
+  animation: pg-area-fade 1150ms ease both;
+}
+
+.capsule-bar-fill {
+  transform-origin: bottom center;
+  animation: pg-bar-grow-y 1020ms var(--ease-out) both;
+}
+
+.hbar-fill-anim {
+  transform-origin: left center;
+  animation: pg-bar-grow-x 1060ms var(--ease-out) both;
+}
+
+.snow-hover-panel {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+}
+
+.snow-hover-panel--surface {
+  background: var(--popover-bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+
+.snow-hover-panel--dark {
+  background: var(--pg-cosmic-900);
+  border: 1px solid rgba(135, 162, 224, 0.28);
+  color: var(--pg-slate-50);
+}
+
+/* One-shot scroll-reveal entrance animations (GPU transform + opacity only) */
+[data-reveal] {
+  opacity: 0;
+  transition:
+    opacity 800ms var(--ease-out),
+    transform 800ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+[data-reveal='up'] {
+  transform: translate3d(0, 24px, 0);
+}
+
+[data-reveal='left'] {
+  transform: translate3d(-28px, 0, 0);
+}
+
+[data-reveal='right'] {
+  transform: translate3d(28px, 0, 0);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* Circular ripple view transition for theme switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 999;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .app-shell,
@@ -2843,7 +3017,16 @@ table.data-table {
   .profile-dropdown,
   .detail-drawer,
   .modal-dialog,
-  .toast {
+  .toast,
+  .chart-line-draw,
+  .chart-area-fade,
+  .capsule-bar-fill,
+  .hbar-fill-anim {
     animation: none;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

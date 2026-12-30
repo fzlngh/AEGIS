@@ -4,7 +4,6 @@ export type RouteId =
   | 'login'
   | 'register'
   | 'dashboard'
-  | 'scanner'
   | 'detections'
   | 'policies'
   | 'integrations'

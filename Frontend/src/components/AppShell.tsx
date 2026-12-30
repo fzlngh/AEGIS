@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
-  ScanSearch,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -34,7 +33,6 @@ const ROUTE_LABELS: Record<RouteId, string> = {
   login: 'Login',
   register: 'Create account',
   dashboard: 'Dashboard',
-  scanner: 'Prompt Scanner',
   detections: 'Detections',
   policies: 'Policies',
   integrations: 'Integrations',
@@ -76,7 +74,7 @@ export function AppShell({
   onNavigate: (r: RouteId) => void;
   user: DemoUser;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (event?: ReactMouseEvent<HTMLElement>) => void;
   workspaces: WorkspaceOption[];
   activeWorkspaceId: string;
   onSelectWorkspace: (id: string) => void;
@@ -101,14 +99,11 @@ export function AppShell({
 
   const mainNav: NavItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'scanner', label: 'Prompt Scanner', icon: ScanSearch },
     { id: 'detections', label: 'Detections', icon: ShieldAlert, badge: detectionsCount },
     { id: 'policies', label: 'Policies', icon: SlidersHorizontal },
     { id: 'integrations', label: 'Integrations', icon: Plug },
     { id: 'activity', label: 'Activity', icon: Activity },
   ];
-
-  const systemNav: NavItem[] = [{ id: 'settings', label: 'Settings', icon: Settings }];
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 900px)');
@@ -300,32 +295,6 @@ export function AppShell({
               </a>
             );
           })}
-
-          {!effectiveCollapsed && (
-            <div className="nav-section-label" style={{ marginTop: 10 }}>
-              Sistem
-            </div>
-          )}
-          {systemNav.map((item) => {
-            const Icon = item.icon;
-            const active = route === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#/${item.id}`}
-                className={`nav-item${active ? ' active' : ''}${effectiveCollapsed ? ' nav-item-collapsed' : ''}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                aria-current={active ? 'page' : undefined}
-                title={effectiveCollapsed ? item.label : undefined}
-                aria-label={effectiveCollapsed ? item.label : undefined}
-              >
-                <span className="nav-icon-tile" aria-hidden="true">
-                  <Icon size={15} />
-                </span>
-                {!effectiveCollapsed && <span translate="no">{item.label}</span>}
-              </a>
-            );
-          })}
         </nav>
 
         <div className="sidebar-footer">
@@ -338,14 +307,6 @@ export function AppShell({
               <div className="sidebar-promo-copy">
                 Prompt diproses di browser Anda. Tidak dikirim ke AI atau backend.
               </div>
-              <a
-                href="#/scanner"
-                className="sidebar-promo-cta"
-                onClick={(e) => handleNavClick(e, 'scanner')}
-              >
-                <ScanSearch size={14} aria-hidden="true" />
-                Pindai prompt
-              </a>
             </div>
           )}
           <button

@@ -22,7 +22,7 @@ export function AuthHero({
   theme,
 }: {
   theme: ThemeMode;
-  onToggleTheme?: () => void;
+  onToggleTheme?: (event?: MouseEvent<HTMLElement>) => void;
 }) {
   return <AuthTunnel theme={theme} />;
 }
@@ -36,7 +36,7 @@ export function AuthFloatingNav({
 }: {
   activeRoute: 'login' | 'register';
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (event?: MouseEvent<HTMLElement>) => void;
   onGoLogin?: () => void;
   onGoRegister?: () => void;
 }) {
@@ -112,7 +112,7 @@ export function LoginPage({
   onLogin: (user: DemoUser) => void;
   onGoRegister: () => void;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (event?: MouseEvent<HTMLElement>) => void;
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

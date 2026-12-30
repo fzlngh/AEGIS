@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { DailyBucket, DetectionCategory, SeverityLevel } from '../types';
 import { SEVERITY_META, formatNumber } from '../data/demoData';
 import { CATEGORY_META } from '../utils/scanner';
@@ -21,13 +21,6 @@ const CATEGORY_DEFAULT_SEVERITY: Record<DetectionCategory, SeverityLevel> = {
   email: 'medium',
   phone: 'medium',
   internal_network: 'low',
-};
-
-const BAR_FILL_BY_SEVERITY: Record<SeverityLevel, string> = {
-  critical: 'linear-gradient(90deg, var(--critical), var(--danger))',
-  high: 'linear-gradient(90deg, var(--danger), var(--warning))',
-  medium: 'linear-gradient(90deg, var(--warning), var(--accent))',
-  low: 'linear-gradient(90deg, var(--accent), var(--cyan))',
 };
 
 const CAPSULE_GLOW_BY_SEVERITY: Record<SeverityLevel, string> = {
@@ -98,6 +91,47 @@ function polarToCartesian(cx: number, cy: number, r: number, deg: number): Pt {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
+export function AnimatedNumber({ value, duration = 1120 }: { value: number; duration?: number }) {
+  const [display, setDisplay] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      fromRef.current = value;
+      setDisplay(value);
+      return;
+    }
+
+    const startVal = fromRef.current;
+    const delta = value - startVal;
+    if (delta === 0) {
+      setDisplay(value);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(startVal + delta * eased);
+      setDisplay(next);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        fromRef.current = value;
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  return <>{formatNumber(display)}</>;
+}
+
 export function CategoryBarChart({
   data,
   onSelectCategory,
@@ -117,41 +151,65 @@ export function CategoryBarChart({
     );
   }
 
+  const animKey = data.map((d) => `${d.category}:${d.count}`).join('|');
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Vision UI capsule bar inset visual synchronized with the interactive list below */}
+      {/* Vertical capsule bar chart with dark floating hover panel & bottom-up grow animation */}
       <div
         className="capsule-bars"
-        aria-hidden="true"
         style={{
+          position: 'relative',
           background: 'var(--bg-subtle)',
           border: '1px solid var(--border)',
           borderRadius: 16,
-          padding: '16px 14px 12px',
+          padding: '22px 14px 12px',
           display: 'grid',
           gridTemplateColumns: `repeat(${Math.max(1, data.length)}, minmax(0, 1fr))`,
           alignItems: 'end',
           gap: 10,
-          minHeight: 126,
+          minHeight: 146,
         }}
       >
-        {data.map((item) => {
+        {data.map((item, idx) => {
           const meta = CATEGORY_META[item.category];
           const sev = CATEGORY_DEFAULT_SEVERITY[item.category];
+          const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
           const heightPct = item.count === 0 ? 6 : Math.max(16, Math.round((item.count / max) * 100));
           const isHighlighted = activeCat === item.category;
 
           return (
             <div
               key={`cap-${item.category}`}
+              onMouseEnter={() => setActiveCat(item.category)}
+              onMouseLeave={() => setActiveCat(null)}
+              onClick={() => onSelectCategory?.(item.category)}
               style={{
+                position: 'relative',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 7,
                 minWidth: 0,
+                cursor: onSelectCategory ? 'pointer' : 'default',
               }}
             >
+              {isHighlighted && (
+                <div
+                  className="snow-hover-panel snow-hover-panel--dark"
+                  role="tooltip"
+                  style={{
+                    bottom: 'calc(100% + 4px)',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                  }}
+                >
+                  <div style={{ fontWeight: 650 }}>{meta.label}</div>
+                  <div className="tabular" style={{ opacity: 0.85, fontSize: 11 }}>
+                    {formatNumber(item.count)} temuan · {formatNumber(pct)}%
+                  </div>
+                </div>
+              )}
               <span
                 className="tabular"
                 style={{
@@ -164,8 +222,8 @@ export function CategoryBarChart({
               </span>
               <div
                 style={{
-                  width: 10,
-                  height: 70,
+                  width: 24,
+                  height: 78,
                   borderRadius: 999,
                   background: 'var(--surface-2)',
                   display: 'flex',
@@ -174,6 +232,8 @@ export function CategoryBarChart({
                 }}
               >
                 <div
+                  key={`${animKey}-${item.category}`}
+                  className="capsule-bar-fill"
                   style={{
                     width: '100%',
                     height: `${heightPct}%`,
@@ -181,15 +241,14 @@ export function CategoryBarChart({
                     background:
                       item.count === 0
                         ? 'var(--border)'
-                        : isHighlighted
-                          ? CAPSULE_GLOW_BY_SEVERITY[sev]
-                          : 'var(--text)',
-                    opacity: item.count === 0 ? 0.45 : isHighlighted ? 1 : 0.9,
+                        : CAPSULE_GLOW_BY_SEVERITY[sev],
+                    opacity: item.count === 0 ? 0.45 : isHighlighted ? 1 : 0.88,
                     boxShadow:
                       item.count > 0 && isHighlighted
                         ? `0 0 12px ${CAPSULE_GLOW_BY_SEVERITY[sev]}`
                         : undefined,
-                    transition: 'height 220ms var(--ease-out), background 160ms ease, opacity 160ms ease',
+                    animationDelay: `${idx * 55}ms`,
+                    transition: 'background 160ms ease, opacity 160ms ease, box-shadow 160ms ease',
                   }}
                 />
               </div>
@@ -211,7 +270,7 @@ export function CategoryBarChart({
       </div>
 
       <div className="hbar-list" role="list" aria-label="Jumlah temuan menurut jenis data">
-        {data.map((item) => {
+        {data.map((item, idx) => {
           const meta = CATEGORY_META[item.category];
           const sev = CATEGORY_DEFAULT_SEVERITY[item.category];
           const sevLabel = SEVERITY_META[sev].label;
@@ -259,10 +318,12 @@ export function CategoryBarChart({
                 </div>
                 <div className="hbar-track" aria-hidden="true">
                   <div
-                    className="hbar-fill"
+                    key={`${animKey}-h-${item.category}`}
+                    className="hbar-fill hbar-fill-anim"
                     style={{
                       width: `${width}%`,
-                      background: item.count > 0 ? BAR_FILL_BY_SEVERITY[sev] : 'transparent',
+                      background: item.count > 0 ? CAPSULE_GLOW_BY_SEVERITY[sev] : 'transparent',
+                      animationDelay: `${idx * 65}ms`,
                     }}
                   />
                 </div>
@@ -279,10 +340,36 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
   const [showTable, setShowTable] = useState(false);
+  const [appeared, setAppeared] = useState(false);
+  const chartWrapRef = useRef<HTMLDivElement | null>(null);
   const areaGradId = useId();
   const lineGradId = useId();
-  const glowId = useId();
   const tableId = useId();
+  const bucketsKey = buckets.map((b) => `${b.label}:${b.scans}:${b.detections}`).join('|');
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      setAppeared(true);
+      return;
+    }
+    setAppeared(false);
+    const el = chartWrapRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setAppeared(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [bucketsKey]);
 
   const totalScans = buckets.reduce((sum, b) => sum + b.scans, 0);
   const totalDetections = buckets.reduce((sum, b) => sum + b.detections, 0);
@@ -295,9 +382,9 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
     );
   }
 
-  const width = 520;
-  const height = 250;
-  const pad = { top: 20, right: 20, bottom: 34, left: 42 };
+  const width = 960;
+  const height = 210;
+  const pad = { top: 18, right: 22, bottom: 30, left: 42 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -384,12 +471,38 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
         </span>
       </div>
 
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
-        role="group"
-        aria-label={summaryText}
-      >
+      <div ref={chartWrapRef} style={{ position: 'relative', overflowX: 'auto' }}>
+        {active && activeIdx !== null && (
+          <div
+            className="snow-hover-panel snow-hover-panel--surface"
+            role="status"
+            aria-live="polite"
+            style={{
+              top: 4,
+              left: `${Math.min(82, Math.max(18, (toX(activeIdx) / width) * 100))}%`,
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <div style={{ fontWeight: 700, marginBottom: 3 }}>{active.label}</div>
+            <div className="tabular" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} />
+              <span>Prompts scanned:</span>
+              <strong style={{ color: 'var(--text)' }}>{formatNumber(active.scans)}</strong>
+            </div>
+            <div className="tabular" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--warning)' }} />
+              <span>Sensitive data:</span>
+              <strong style={{ color: 'var(--text)' }}>{formatNumber(active.detections)}</strong>
+            </div>
+          </div>
+        )}
+        <svg
+          key={appeared ? `${bucketsKey}-in` : `${bucketsKey}-wait`}
+          viewBox={`0 0 ${width} ${height}`}
+          style={{ width: '100%', minWidth: 640, height: 'auto', display: 'block', overflow: 'visible' }}
+          role="group"
+          aria-label={summaryText}
+        >
         <defs>
           <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.44" />
@@ -401,13 +514,6 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
             <stop offset="55%" stopColor="var(--cyan)" />
             <stop offset="100%" stopColor="var(--accent)" />
           </linearGradient>
-          <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
         {uniqueTicks.map((tick) => {
@@ -435,17 +541,26 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
           );
         })}
 
-        <path d={scansArea} fill={`url(#${areaGradId})`} />
         <path
+          className={appeared ? 'chart-area-fade' : undefined}
+          style={appeared ? undefined : { opacity: 0 }}
+          d={scansArea}
+          fill={`url(#${areaGradId})`}
+        />
+        <path
+          className={appeared ? 'chart-line-draw' : undefined}
+          pathLength={1}
           d={scansPath}
           fill="none"
           stroke={`url(#${lineGradId})`}
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
-          filter={`url(#${glowId})`}
+          style={appeared ? undefined : { strokeDasharray: 1, strokeDashoffset: 1 }}
         />
         <path
+          className={appeared ? 'chart-line-draw' : undefined}
+          pathLength={1}
           d={detPath}
           fill="none"
           stroke="var(--warning)"
@@ -453,6 +568,11 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
           strokeDasharray="6 4"
           strokeLinecap="round"
           strokeLinejoin="round"
+          style={
+            appeared
+              ? { animationDelay: '120ms' }
+              : { strokeDasharray: 1, strokeDashoffset: 1 }
+          }
         />
 
         <g aria-label="Titik data interaktif">
@@ -544,7 +664,8 @@ export function TrendLineChart({ buckets }: { buckets: DailyBucket[] }) {
             );
           })}
         </g>
-      </svg>
+        </svg>
+      </div>
 
       <div
         style={{
@@ -621,24 +742,53 @@ export function ScanRatioGauge({
   rangeLabel: string;
 }) {
   const gradId = useId();
+  const [appeared, setAppeared] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const cleanCount = Math.max(0, scanned - detected);
   const ratio = scanned > 0 ? Math.max(0, Math.min(100, Math.round((cleanCount / scanned) * 100))) : 0;
 
+  useEffect(() => {
+    setAppeared(false);
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      const id = window.requestAnimationFrame(() => setAppeared(true));
+      return () => window.cancelAnimationFrame(id);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setAppeared(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scanned, detected]);
+
   const cx = 108;
-  const cy = 96;
+  const cy = 98;
   const r = 74;
-  const start = polarToCartesian(cx, cy, r, 160);
-  const end = polarToCartesian(cx, cy, r, 20);
-  const arcPath = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} A ${r} ${r} 0 1 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
-  const arcLen = (220 / 360) * 2 * Math.PI * r;
-  const dashOffset = arcLen * (1 - ratio / 100);
+  const start = polarToCartesian(cx, cy, r, 180);
+  const end = polarToCartesian(cx, cy, r, 0);
+  const arcPath = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} A ${r} ${r} 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+  const arcLen = Math.PI * r;
+  const targetOffset = arcLen * (1 - ratio / 100);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-      <div style={{ position: 'relative', width: '100%', maxWidth: 216, height: 132 }}>
+    <div ref={hostRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', gap: 8 }}>
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: 290,
+          aspectRatio: '216 / 120',
+        }}
+      >
         <svg
-          viewBox="0 0 216 132"
-          style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}
+          viewBox="0 0 216 120"
+          style={{ width: '100%', height: '100%', display: 'block' }}
           role="img"
           aria-label={`Rasio simulasi tanpa temuan pola: ${formatNumber(ratio)} persen (${formatNumber(cleanCount)} dari ${formatNumber(scanned)} prompt dalam ${rangeLabel})`}
         >
@@ -651,66 +801,64 @@ export function ScanRatioGauge({
           <path
             d={arcPath}
             fill="none"
-            stroke="var(--surface-2)"
-            strokeWidth="12"
+            stroke="var(--border-strong)"
+            strokeWidth="20"
             strokeLinecap="round"
           />
           <path
             d={arcPath}
             fill="none"
             stroke={`url(#${gradId})`}
-            strokeWidth="12"
+            strokeWidth="20"
             strokeLinecap="round"
-            strokeDasharray={arcLen.toFixed(1)}
-            strokeDashoffset={dashOffset.toFixed(1)}
-            style={{ transition: 'stroke-dashoffset 420ms var(--ease-out)' }}
+            strokeDasharray={arcLen.toFixed(2)}
+            strokeDashoffset={(appeared ? targetOffset : arcLen).toFixed(2)}
+            style={{
+              transition: 'stroke-dashoffset 1260ms var(--ease-out)',
+            }}
           />
         </svg>
 
         <div
           aria-hidden="true"
-          className="kpi-icon-tile"
           style={{
             position: 'absolute',
             left: '50%',
-            top: '56%',
-            transform: 'translate(-50%, -50%)',
-            borderRadius: '50%',
+            bottom: 12,
+            transform: 'translateX(-50%)',
+            textAlign: 'center',
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
           }}
         >
-          <ShieldCheck size={20} aria-hidden="true" />
+          <div className="tabular" style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.05, color: 'var(--text)' }}>
+            <AnimatedNumber value={ratio} />%
+          </div>
+          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+            {formatNumber(cleanCount)} / {formatNumber(scanned)} prompt
+          </div>
         </div>
       </div>
 
       <div
+        aria-label="Legenda rasio prompt"
         style={{
-          width: '100%',
-          background: 'var(--bg-subtle)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: '12px 16px',
-          display: 'grid',
-          gridTemplateColumns: 'auto 1fr auto',
+          display: 'flex',
           alignItems: 'center',
-          gap: 10,
-          marginTop: -12,
-          position: 'relative',
-          zIndex: 1,
+          justifyContent: 'center',
+          flexWrap: 'wrap',
+          gap: '6px 14px',
+          fontSize: 12,
+          color: 'var(--text-muted)',
         }}
       >
-        <span className="tabular" style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>
-          0%
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} />
+          <span>Bersih</span>
         </span>
-        <div style={{ textAlign: 'center', minWidth: 0 }}>
-          <div className="tabular" style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1 }}>
-            {formatNumber(ratio)}%
-          </div>
-          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-            {formatNumber(cleanCount)} dari {formatNumber(scanned)} prompt ({rangeLabel})
-          </div>
-        </div>
-        <span className="tabular" style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>
-          100%
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--border-strong)' }} />
+          <span>Temuan</span>
         </span>
       </div>
     </div>

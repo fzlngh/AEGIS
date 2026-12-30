@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, FilterX, Info, Search, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { FilterX, Info, Search } from 'lucide-react';
 import type {
   DetectionCategory,
   DetectionRecord,
@@ -17,21 +17,16 @@ import { CATEGORY_META } from '../utils/scanner';
 import { SeverityBadge, StatusBadge } from '../components/Badges';
 import { StatusLegend } from '../components/StatusLegend';
 
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 export function DetectionsPage({
   detections,
   workspaceName,
   initialCategory,
-  initialSelectedId,
   onClearInitialCategory,
   onSelectIdChange,
 }: {
   detections: DetectionRecord[];
   workspaceName: string;
   initialCategory?: DetectionCategory | 'all';
-  initialSelectedId?: string | null;
   onClearInitialCategory: () => void;
   onSelectIdChange: (id: string | null) => void;
 }) {
@@ -39,12 +34,6 @@ export function DetectionsPage({
   const [category, setCategory] = useState<'all' | DetectionCategory>(initialCategory ?? 'all');
   const [severity, setSeverity] = useState<'all' | SeverityLevel>('all');
   const [status, setStatus] = useState<'all' | DetectionStatus>('all');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const drawerRef = useRef<HTMLDivElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     if (initialCategory && initialCategory !== 'all') {
@@ -52,75 +41,6 @@ export function DetectionsPage({
       onClearInitialCategory();
     }
   }, [initialCategory, onClearInitialCategory]);
-
-  const selected = useMemo(
-    () => detections.find((d) => d.id === initialSelectedId) ?? null,
-    [detections, initialSelectedId],
-  );
-
-  // Full focus management: save trigger, focus close button, trap Tab/Shift+Tab, close on Escape, restore focus.
-  useEffect(() => {
-    if (selected) {
-      if (!wasOpenRef.current) {
-        if (!triggerRef.current && document.activeElement instanceof HTMLElement) {
-          triggerRef.current = document.activeElement;
-        }
-        wasOpenRef.current = true;
-      }
-
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-
-      const focusTimer = window.setTimeout(() => {
-        closeBtnRef.current?.focus();
-      }, 0);
-
-      function onKeyDown(e: KeyboardEvent) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onSelectIdChange(null);
-          return;
-        }
-        if (e.key === 'Tab' && drawerRef.current) {
-          const focusables = Array.from(
-            drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-          ).filter((el) => el.offsetParent !== null);
-          if (focusables.length === 0) return;
-
-          const first = focusables[0];
-          const last = focusables[focusables.length - 1];
-          const active = document.activeElement as HTMLElement | null;
-
-          if (e.shiftKey) {
-            if (!active || active === first || !drawerRef.current.contains(active)) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else if (!active || active === last || !drawerRef.current.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-
-      document.addEventListener('keydown', onKeyDown);
-      return () => {
-        window.clearTimeout(focusTimer);
-        document.body.style.overflow = prevOverflow;
-        document.removeEventListener('keydown', onKeyDown);
-      };
-    }
-
-    if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      setCopiedId(null);
-      const target = triggerRef.current;
-      triggerRef.current = null;
-      if (target && target.isConnected) {
-        target.focus();
-      }
-    }
-  }, [selected, onSelectIdChange]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -147,49 +67,11 @@ export function DetectionsPage({
     });
   }, [detections, query, category, severity, status]);
 
-  function openDetail(id: string, triggerEl?: HTMLElement | null) {
-    if (triggerEl) {
-      triggerRef.current = triggerEl;
-    } else if (document.activeElement instanceof HTMLElement) {
-      triggerRef.current = document.activeElement;
-    }
-    onSelectIdChange(id);
-  }
-
   function resetFilters() {
     setQuery('');
     setCategory('all');
     setSeverity('all');
     setStatus('all');
-  }
-
-  async function handleCopyId(id: string) {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(id);
-      } else {
-        const helper = document.createElement('textarea');
-        helper.value = id;
-        helper.setAttribute('readonly', '');
-        helper.setAttribute('aria-hidden', 'true');
-        helper.tabIndex = -1;
-        helper.style.position = 'fixed';
-        helper.style.opacity = '0';
-        document.body.appendChild(helper);
-        try {
-          helper.select();
-          document.execCommand('copy');
-        } finally {
-          helper.remove();
-        }
-      }
-      setCopiedId(id);
-      window.setTimeout(() => {
-        setCopiedId((curr) => (curr === id ? null : curr));
-      }, 2000);
-    } catch {
-      setCopiedId(null);
-    }
   }
 
   const hasFilters = query !== '' || category !== 'all' || severity !== 'all' || status !== 'all';
@@ -339,14 +221,14 @@ export function DetectionsPage({
                   <tr
                     key={row.id}
                     className="clickable"
-                    onClick={(e) => openDetail(row.id, e.currentTarget.querySelector('button'))}
+                    onClick={() => onSelectIdChange(row.id)}
                   >
                     <td data-label="ID & Waktu" style={{ whiteSpace: 'nowrap' }}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          openDetail(row.id, e.currentTarget);
+                          onSelectIdChange(row.id);
                         }}
                         style={{
                           background: 'transparent',
@@ -406,149 +288,6 @@ export function DetectionsPage({
         </div>
         <StatusLegend />
       </section>
-
-      {selected && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="detail-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onSelectIdChange(null);
-          }}
-        >
-          <div className="detail-drawer" ref={drawerRef}>
-            <div className="drawer-header">
-              <div>
-                <div className="mono" style={{ fontSize: 12, color: 'var(--text-subtle)' }}>
-                  Detection detail (demo)
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                  <h2 id="detail-title" translate="no" style={{ fontSize: 20 }}>
-                    {selected.id}
-                  </h2>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => void handleCopyId(selected.id)}
-                    aria-label={`Salin ID temuan ${selected.id}`}
-                    style={{ height: 28, padding: '0 8px' }}
-                  >
-                    {copiedId === selected.id ? (
-                      <>
-                        <Check size={13} aria-hidden="true" />
-                        Disalin
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={13} aria-hidden="true" />
-                        Salin ID
-                      </>
-                    )}
-                  </button>
-                </div>
-                <span className="sr-only" aria-live="polite">
-                  {copiedId === selected.id ? `ID ${selected.id} disalin ke clipboard.` : ''}
-                </span>
-              </div>
-              <button
-                ref={closeBtnRef}
-                type="button"
-                className="btn-icon"
-                onClick={() => onSelectIdChange(null)}
-                aria-label="Tutup detail temuan"
-              >
-                <X size={17} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="drawer-body" style={{ overscrollBehavior: 'contain' }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <SeverityBadge severity={selected.severity} />
-                <StatusBadge status={selected.status} />
-                <span className="badge badge-neutral" translate="no">
-                  Masked by default
-                </span>
-              </div>
-
-              <div className="notice">
-                <ShieldCheck size={17} aria-hidden="true" />
-                <div className="notice-body">
-                  <strong>Nilai rahasia penuh disembunyikan.</strong>
-                  <span className="notice-muted">
-                    Hanya metadata aman dan cuplikan tersamarkan yang ditampilkan.
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--text-subtle)', marginBottom: 6 }}>
-                  Cuplikan tersamarkan
-                </div>
-                <pre className="sanitized-pre" translate="no" style={{ padding: '12px 14px' }}>
-                  {selected.maskedSnippet}
-                </pre>
-              </div>
-
-              <dl className="meta-kv">
-                <dt>Kategori</dt>
-                <dd style={{ fontWeight: 600 }}>{CATEGORY_META[selected.category].label}</dd>
-
-                <dt>Rule terpicu</dt>
-                <dd className="mono" translate="no">
-                  {selected.ruleName}
-                </dd>
-
-                <dt>Lokasi</dt>
-                <dd>{selected.lineRef}</dd>
-
-                <dt>Sumber</dt>
-                <dd>{selected.sourceApp}</dd>
-
-                <dt>Tujuan (draft)</dt>
-                <dd>{selected.destination}</dd>
-
-                <dt>Aktor sintetis</dt>
-                <dd className="mono" translate="no" style={{ fontSize: 12.5 }}>
-                  {selected.actor}
-                </dd>
-
-                <dt>Waktu</dt>
-                <dd className="tabular">{formatShortTimestamp(selected.timestamp)}</dd>
-
-                <dt>Arti status</dt>
-                <dd style={{ color: 'var(--text-muted)' }}>
-                  {STATUS_META[selected.status].description}
-                </dd>
-              </dl>
-
-              <div
-                style={{
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 16,
-                  padding: 16,
-                }}
-              >
-                <div style={{ fontSize: 12.5, fontWeight: 650, marginBottom: 4 }}>
-                  Rekomendasi tindakan
-                </div>
-                <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>{selected.recommendation}</p>
-              </div>
-            </div>
-
-            <div className="drawer-footer">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => onSelectIdChange(null)}
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

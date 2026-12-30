@@ -26,7 +26,7 @@ export function RegisterPage({
   onRegister: (user: DemoUser) => void;
   onGoLogin: () => void;
   theme: ThemeMode;
-  onToggleTheme: () => void;
+  onToggleTheme: (event?: MouseEvent<HTMLElement>) => void;
 }) {
   const [name, setName] = useState('');
   const [workspace, setWorkspace] = useState('');
