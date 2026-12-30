@@ -1,0 +1,464 @@
+/* PromptGuard Design System — Vision UI Cosmic Navy Glass Edition
+ * 3-Layer Tokens: Primitive -> Semantic -> Component
+ * Zero external font/CDN requests; system sans + monospace stacks only.
+ */
+
+/* ==========================================================================
+ * 1. PRIMITIVE TOKENS (raw palette, scales, motion)
+ * ========================================================================== */
+:root {
+  /* Cosmic navy & dark glass surfaces */
+  --pg-cosmic-950: #060b26;
+  --pg-cosmic-900: #070e2e;
+  --pg-cosmic-850: #0a1235;
+  --pg-cosmic-800: #0f1738;
+  --pg-cosmic-750: #131d46;
+  --pg-cosmic-700: #1a2654;
+
+  /* Cool slate neutrals */
+  --pg-slate-50: #ffffff;
+  --pg-slate-100: #e9f0ff;
+  --pg-slate-250: #b2c0d4;
+  --pg-slate-300: #a0aec0;
+  --pg-slate-350: #8fa3c4;
+  --pg-slate-500: #516482;
+  --pg-slate-600: #435574;
+  --pg-navy-900: #0b1437;
+
+  /* Light icy sky-blue surfaces */
+  --pg-white: #ffffff;
+  --pg-light-50: #f1f5fc;
+  --pg-light-100: #f4f7fe;
+  --pg-light-150: #e9f0fb;
+  --pg-light-200: #d7e2f1;
+  --pg-light-300: #bccbe0;
+
+  /* Electric cobalt & luminous cyan */
+  --pg-cobalt-700: #0055bf;
+  --pg-cobalt-600: #0062d6;
+  --pg-cobalt-550: #0066e0;
+  --pg-cobalt-500: #0075ff;
+  --pg-cobalt-400: #1c85ff;
+  --pg-cobalt-300: #5cc8ff;
+
+  --pg-cyan-800: #0369a1;
+  --pg-cyan-400: #2cd9ff;
+
+  /* Semantic hues */
+  --pg-blue-400: #4da3ff;
+  --pg-blue-300: #6bb5ff;
+  --pg-blue-700: #1554a6;
+
+  --pg-emerald-600: #056944;
+  --pg-emerald-500: #01b574;
+  --pg-emerald-300: #2ce59b;
+
+  --pg-amber-800: #8a4f04;
+  --pg-amber-400: #ffb547;
+
+  --pg-red-700: #b42318;
+  --pg-red-400: #ff5b5b;
+  --pg-red-300: #ff8282;
+
+  --pg-crimson-800: #a3123d;
+  --pg-crimson-400: #ff4d79;
+  --pg-crimson-300: #ff80a0;
+
+  /* AuthHero 3D rotating tunnel palette (strictly scoped to AuthTunnel) */
+  --tunnel-blue: #0075ff;
+  --tunnel-cyan: #2cd9ff;
+  --tunnel-indigo: #5e5ce6;
+  --tunnel-magenta: #b84dff;
+
+  /* Typography stacks (local system fonts — zero network requests) */
+  --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+  /* Radius scale */
+  --pg-radius-sm: 8px;
+  --pg-radius-md: 12px;
+  --pg-radius-lg: 16px;
+  --pg-radius-card: 20px;
+  --pg-radius-pill: 999px;
+
+  /* Spacing scale */
+  --pg-space-1: 4px;
+  --pg-space-2: 8px;
+  --pg-space-3: 12px;
+  --pg-space-4: 16px;
+  --pg-space-5: 20px;
+  --pg-space-6: 24px;
+  --pg-space-8: 32px;
+
+  /* Motion scale */
+  --pg-motion-fast: 150ms;
+  --pg-motion-base: 220ms;
+  --pg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ========================================================================
+   * 3. COMPONENT TOKENS (shared layout, shape, focus, motion)
+   * ======================================================================== */
+  --radius-sm: var(--pg-radius-sm);
+  --radius-md: var(--pg-radius-md);
+  --radius-lg: var(--pg-radius-lg);
+  --radius-card: var(--pg-radius-card);
+  --radius-pill: var(--pg-radius-pill);
+
+  --space-1: var(--pg-space-1);
+  --space-2: var(--pg-space-2);
+  --space-3: var(--pg-space-3);
+  --space-4: var(--pg-space-4);
+  --space-5: var(--pg-space-5);
+  --space-6: var(--pg-space-6);
+  --space-8: var(--pg-space-8);
+
+  --topbar-height: 68px;
+  --sidebar-width: 260px;
+
+  --focus-ring: 0 0 0 3px var(--accent-soft);
+  --motion-fast: var(--pg-motion-fast);
+  --motion-base: var(--pg-motion-base);
+  --ease-out: var(--pg-ease-out);
+}
+
+/* ==========================================================================
+ * 2. SEMANTIC TOKENS (theme-switched purpose aliases)
+ *    Text, muted, subtle, and badge foreground pairs verified >= 4.5:1 WCAG AA
+ *    across dark cosmic glass composites and light sky-blue surfaces.
+ * ========================================================================== */
+:root,
+[data-theme='dark'] {
+  --bg: var(--pg-cosmic-950);
+  --bg-subtle: rgba(10, 18, 53, 0.86);
+  --bg-ambient:
+    radial-gradient(ellipse 72% 54% at 14% 8%, rgba(0, 117, 255, 0.24), transparent 58%),
+    radial-gradient(ellipse 62% 50% at 88% 18%, rgba(44, 217, 255, 0.14), transparent 54%),
+    radial-gradient(ellipse 56% 52% at 62% 94%, rgba(0, 85, 191, 0.20), transparent 60%);
+
+  --surface: rgba(10, 14, 35, 0.80);
+  --surface-2: rgba(15, 23, 56, 0.82);
+  --surface-hover: rgba(24, 38, 84, 0.86);
+
+  --border: rgba(135, 162, 224, 0.16);
+  --border-strong: rgba(135, 162, 224, 0.28);
+
+  /* Glass & Vision UI surface gradients */
+  --glass-bg: linear-gradient(127.09deg, rgba(6, 11, 40, 0.90) 19.41%, rgba(10, 14, 35, 0.62) 76.65%);
+  --glass-bg-strong: linear-gradient(127.09deg, rgba(8, 14, 48, 0.96) 19.41%, rgba(12, 18, 46, 0.90) 76.65%);
+  --popover-bg: var(--pg-cosmic-900);
+  --glass-border: rgba(135, 162, 224, 0.18);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-blur: blur(18px);
+
+  --gradient-card: linear-gradient(127.09deg, rgba(6, 11, 40, 0.90) 19.41%, rgba(10, 14, 35, 0.62) 76.65%);
+  --gradient-sidebar: linear-gradient(111.84deg, rgba(6, 11, 38, 0.96) 59.3%, rgba(26, 31, 55, 0.68) 100%);
+  --gradient-brand: linear-gradient(135deg, #0075ff 0%, #2cd9ff 100%);
+  --gradient-hero: linear-gradient(135deg, rgba(0, 117, 255, 0.28) 0%, rgba(10, 18, 53, 0.88) 56%, rgba(44, 217, 255, 0.18) 100%);
+
+  /* Sidebar promo card tokens (high-contrast white-on-deep-cobalt in both themes) */
+  --promo-bg: linear-gradient(135deg, #0055bf 0%, #0b3a8c 54%, #062052 100%);
+  --promo-border: rgba(92, 200, 255, 0.30);
+  --promo-text: #ffffff;
+  --promo-muted: rgba(235, 243, 255, 0.88);
+  --promo-btn-bg: rgba(6, 11, 38, 0.48);
+  --promo-btn-border: rgba(255, 255, 255, 0.24);
+
+  --text: var(--pg-slate-100);
+  --text-strong: var(--pg-slate-50);
+  --text-muted: var(--pg-slate-300);
+  --text-subtle: var(--pg-slate-350);
+
+  --accent: var(--pg-cobalt-500);
+  --accent-hover: var(--pg-cobalt-400);
+  --accent-text: var(--pg-slate-50);
+  --accent-fg: var(--pg-cobalt-300);
+  --accent-2: var(--pg-cyan-400);
+  --accent-soft: rgba(0, 117, 255, 0.16);
+  --accent-border: rgba(44, 217, 255, 0.34);
+  --accent-glow: 0 10px 28px rgba(0, 117, 255, 0.36);
+
+  --cyan: var(--pg-cyan-400);
+  --cyan-soft: rgba(44, 217, 255, 0.13);
+  --cyan-border: rgba(44, 217, 255, 0.36);
+
+  --info: var(--pg-blue-400);
+  --info-fg: var(--pg-blue-300);
+  --info-soft: rgba(77, 163, 255, 0.15);
+  --info-border: rgba(77, 163, 255, 0.36);
+
+  --warning: var(--pg-amber-400);
+  --warning-fg: var(--pg-amber-400);
+  --warning-soft: rgba(255, 181, 71, 0.14);
+  --warning-border: rgba(255, 181, 71, 0.38);
+
+  --danger: var(--pg-red-400);
+  --danger-fg: var(--pg-red-300);
+  --danger-soft: rgba(255, 91, 91, 0.15);
+  --danger-border: rgba(255, 91, 91, 0.40);
+
+  --critical: var(--pg-crimson-400);
+  --critical-fg: var(--pg-crimson-300);
+  --critical-soft: rgba(255, 77, 121, 0.15);
+  --critical-border: rgba(255, 77, 121, 0.42);
+
+  --success: var(--pg-emerald-500);
+  --success-fg: var(--pg-emerald-300);
+  --success-soft: rgba(1, 181, 116, 0.16);
+  --success-border: rgba(1, 181, 116, 0.38);
+
+  --shadow-sm: 0 2px 10px rgba(2, 6, 24, 0.36);
+  --shadow-md: 0 12px 32px rgba(2, 6, 24, 0.46);
+  --shadow-lg: 0 24px 60px rgba(2, 6, 24, 0.62);
+
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: var(--pg-light-50);
+  --bg-subtle: var(--pg-light-100);
+  --bg-ambient:
+    radial-gradient(ellipse 68% 52% at 10% 4%, rgba(0, 117, 255, 0.09), transparent 56%),
+    radial-gradient(ellipse 56% 48% at 92% 14%, rgba(44, 217, 255, 0.11), transparent 54%),
+    radial-gradient(ellipse 52% 46% at 50% 96%, rgba(0, 98, 214, 0.06), transparent 60%);
+
+  --surface: var(--pg-white);
+  --surface-2: var(--pg-light-100);
+  --surface-hover: var(--pg-light-150);
+
+  --border: var(--pg-light-200);
+  --border-strong: var(--pg-light-300);
+
+  /* Crisp frosted light glass */
+  --glass-bg: linear-gradient(127.09deg, rgba(255, 255, 255, 0.96) 19.41%, rgba(244, 247, 254, 0.88) 76.65%);
+  --glass-bg-strong: linear-gradient(127.09deg, rgba(255, 255, 255, 0.98) 19.41%, rgba(244, 247, 254, 0.96) 76.65%);
+  --popover-bg: var(--pg-white);
+  --glass-border: rgba(11, 20, 55, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(16px);
+
+  --gradient-card: linear-gradient(127.09deg, rgba(255, 255, 255, 0.98) 19.41%, rgba(246, 249, 255, 0.92) 76.65%);
+  --gradient-sidebar: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 246, 254, 0.96) 100%);
+  --gradient-brand: linear-gradient(135deg, #0062d6 0%, #0369a1 100%);
+  --gradient-hero: linear-gradient(135deg, rgba(0, 98, 214, 0.12) 0%, rgba(255, 255, 255, 0.98) 58%, rgba(44, 217, 255, 0.14) 100%);
+
+  /* Sidebar promo card tokens (high-contrast white-on-deep-cobalt in both themes) */
+  --promo-bg: linear-gradient(135deg, #0055bf 0%, #0b3a8c 54%, #062052 100%);
+  --promo-border: rgba(0, 85, 191, 0.36);
+  --promo-text: #ffffff;
+  --promo-muted: rgba(235, 243, 255, 0.88);
+  --promo-btn-bg: rgba(6, 11, 38, 0.48);
+  --promo-btn-border: rgba(255, 255, 255, 0.24);
+
+  --text: var(--pg-navy-900);
+  --text-strong: var(--pg-navy-900);
+  --text-muted: var(--pg-slate-600);
+  --text-subtle: var(--pg-slate-500);
+
+  --accent: var(--pg-cobalt-600);
+  --accent-hover: var(--pg-cobalt-700);
+  --accent-text: var(--pg-white);
+  --accent-fg: var(--pg-cobalt-700);
+  --accent-2: var(--pg-cyan-800);
+  --accent-soft: rgba(0, 98, 214, 0.10);
+  --accent-border: rgba(0, 98, 214, 0.28);
+  --accent-glow: 0 8px 22px rgba(0, 98, 214, 0.22);
+
+  --cyan: var(--pg-cyan-800);
+  --cyan-soft: rgba(3, 105, 161, 0.09);
+  --cyan-border: rgba(3, 105, 161, 0.28);
+
+  --info: var(--pg-blue-700);
+  --info-fg: var(--pg-blue-700);
+  --info-soft: rgba(21, 84, 166, 0.10);
+  --info-border: rgba(21, 84, 166, 0.28);
+
+  --warning: var(--pg-amber-800);
+  --warning-fg: var(--pg-amber-800);
+  --warning-soft: rgba(161, 98, 7, 0.11);
+  --warning-border: rgba(161, 98, 7, 0.30);
+
+  --danger: var(--pg-red-700);
+  --danger-fg: var(--pg-red-700);
+  --danger-soft: rgba(180, 35, 24, 0.09);
+  --danger-border: rgba(180, 35, 24, 0.28);
+
+  --critical: var(--pg-crimson-800);
+  --critical-fg: var(--pg-crimson-800);
+  --critical-soft: rgba(163, 18, 61, 0.10);
+  --critical-border: rgba(163, 18, 61, 0.30);
+
+  --success: var(--pg-emerald-600);
+  --success-fg: var(--pg-emerald-600);
+  --success-soft: rgba(1, 181, 116, 0.12);
+  --success-border: rgba(5, 105, 68, 0.28);
+
+  --shadow-sm: 0 4px 16px rgba(11, 20, 55, 0.05);
+  --shadow-md: 0 12px 32px rgba(11, 20, 55, 0.08);
+  --shadow-lg: 0 22px 54px rgba(11, 20, 55, 0.14);
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+ * 4. BASE RESET, ACCESSIBILITY & UTILITIES
+ * ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  background-image: var(--bg-ambient);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+h1,
+h2,
+h3,
+h4,
+[id] {
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+select,
+select option {
+  background-color: var(--pg-cosmic-850);
+  color: var(--text);
+}
+
+[data-theme='light'] select,
+[data-theme='light'] select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+a {
+  color: var(--accent-fg);
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:hover {
+  color: var(--cyan);
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-4);
+  z-index: 200;
+  background: var(--gradient-brand);
+  color: var(--accent-text);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  box-shadow: var(--accent-glow);
+  transform: translateY(-140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
