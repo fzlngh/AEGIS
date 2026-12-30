@@ -104,7 +104,7 @@ func scan(w http.ResponseWriter, r *http.Request) {
 	masked, apis, sec, hasPII := Mask(in.Prompt)
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
-	level, conf, err := classify(ctx, engine, in.Prompt)
+	level, conf, err := classify(ctx, engine, masked)
 	level, status := Decide(level, conf, sec, hasPII, err)
 	row := map[string]any{"user_id": uid(r), "source": in.Source, "prompt_masked": masked,
 		"level": level, "status": status, "confidence": conf, "affected_apis": apis}
@@ -171,6 +171,7 @@ func newToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	loadEnv()
 	origin := os.Getenv("WEB_ORIGIN")
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {

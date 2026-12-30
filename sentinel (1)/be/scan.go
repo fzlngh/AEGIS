@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"regexp"
 )
 
@@ -47,6 +48,7 @@ func classify(ctx context.Context, url, text string) (level string, conf float64
 			return "", 0, err
 		}
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Engine-Key", os.Getenv("ENGINE_KEY"))
 		res, err := http.DefaultClient.Do(req)
 		if err != nil {
 			return "", 0, err
