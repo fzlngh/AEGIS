@@ -29,8 +29,10 @@ type ctxKey struct{}
 
 func uid(r *http.Request) string { return r.Context().Value(ctxKey{}).(string) }
 
-// sb memanggil Supabase (PostgREST / Auth).
-func sb(method, path, bearer string, body, out any) int {
+// sb memanggil Supabase (PostgREST / Auth); diganti sbDev pada DEV_MODE.
+var sb = sbHTTP
+
+func sbHTTP(method, path, bearer string, body, out any) int {
 	b, _ := json.Marshal(body)
 	req, err := http.NewRequest(method, sbURL+path, bytes.NewReader(b))
 	if err != nil {
@@ -102,9 +104,12 @@ func scan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	masked, apis, sec, hasPII := Mask(in.Prompt)
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), engineTimeout())
 	defer cancel()
 	level, conf, err := classify(ctx, engine, masked)
+	if err != nil {
+		log.Println("engine:", err)
+	}
 	level, status := Decide(level, conf, sec, hasPII, err)
 	row := map[string]any{"user_id": uid(r), "source": in.Source, "prompt_masked": masked,
 		"level": level, "status": status, "confidence": conf, "affected_apis": apis}
@@ -173,6 +178,14 @@ func newToken(w http.ResponseWriter, r *http.Request) {
 func main() {
 	loadEnv()
 	origin := os.Getenv("WEB_ORIGIN")
+	if origin == "" {
+		origin = "http://localhost:3000"
+	}
+	addr := ":8080"
+	if os.Getenv("DEV_MODE") == "1" {
+		sb, addr = sbDev, "127.0.0.1:8080" // tanpa login, jadi hanya bisa diakses dari PC ini
+		log.Println("DEV_MODE: tanpa Supabase dan tanpa login")
+	}
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -194,5 +207,6 @@ func main() {
 		r.Get("/api/v1/stats", stats)
 		r.Post("/api/v1/tokens", newToken)
 	})
-	log.Fatal(http.ListenAndServe(":8080", r))
+	log.Println("backend di", addr, "engine:", engine)
+	log.Fatal(http.ListenAndServe(addr, r))
 }
